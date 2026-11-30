@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors } from '@/constants/colors';
@@ -6,22 +6,42 @@ import { colors } from '@/constants/colors';
 export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.idCard}>
-        <View style={styles.idTopRow}>
-          <View style={styles.idText}>
-            <Text style={styles.appName}>CampusStore</Text>
-            <Text style={styles.tagline}>Everything for lectures, labs and late nights</Text>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.idCard}>
+          <View style={styles.idTopRow}>
+            <View style={styles.idText}>
+              <Text style={styles.appName}>CampusStore</Text>
+              <Text style={styles.tagline}>Everything for lectures, labs and late nights</Text>
+            </View>
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>CS</Text>
+            </View>
           </View>
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>CS</Text>
+
+          <View style={styles.locationRow}>
+            <Text style={styles.locationIcon}>📍</Text>
+            <Text style={styles.locationText}>North Campus, Hostel Block C</Text>
           </View>
         </View>
 
-        <View style={styles.locationRow}>
-          <Text style={styles.locationIcon}>📍</Text>
-          <Text style={styles.locationText}>North Campus, Hostel Block C</Text>
+        <View style={styles.searchBar}>
+          <Text style={styles.searchIcon}>🔍</Text>
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search pens, snacks, mugs and more"
+            placeholderTextColor={colors.pencil}
+            accessibilityLabel="Search campus essentials"
+          />
         </View>
-      </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Shop by Category</Text>
+          <Text style={styles.sectionIntro}>
+            Stationery for lectures, snacks for late-night study, and gear to keep your hostel room
+            sorted. Pick a category to see what is in stock near you.
+          </Text>
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -29,9 +49,13 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: colors.paper,
+  },
+  content: {
     paddingHorizontal: 16,
     paddingTop: 8,
-    backgroundColor: colors.paper,
+    paddingBottom: 32,
+    gap: 20,
   },
   idCard: {
     backgroundColor: colors.ink,
@@ -88,5 +112,37 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
     color: colors.sheet,
+  },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 18,
+    backgroundColor: colors.sheet,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.rule,
+  },
+  searchIcon: {
+    fontSize: 16,
+  },
+  searchInput: {
+    flex: 1,
+    paddingVertical: 14,
+    fontSize: 16,
+    color: colors.ink,
+  },
+  section: {
+    gap: 8,
+  },
+  sectionTitle: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: colors.ink,
+  },
+  sectionIntro: {
+    fontSize: 16,
+    lineHeight: 24,
+    color: colors.pencil,
   },
 });
