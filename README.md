@@ -23,6 +23,8 @@ src/
       _layout.tsx      Home and Explore tabs
       index.tsx        Home screen
       explore.tsx      Explore screen
+    category/
+      [id].tsx         dynamic category screen
   components/
     CategoryCard.tsx   reusable category card
   constants/
@@ -49,3 +51,13 @@ src/
 - `CategoryCard` takes a `category` and an `onPress(category)` callback and renders an image and name inside an accessible `Pressable`
 - Home renders the cards with `categories.map` and `key={category.id}` in a two-column `flexWrap` grid
 - Tapping a card shows an alert with that category's name
+
+### Assignment 3: Category navigation
+
+- Root `src/app/_layout.tsx` is a `Stack`; `(tabs)/_layout.tsx` keeps the Home and Explore tabs
+- One dynamic screen, `src/app/category/[id].tsx`, handles every category
+- Tapping a card calls `router.push({ pathname: '/category/[id]', params: { id: category.id } })` instead of showing an alert
+- The screen reads the ID with `useLocalSearchParams<{ id: string }>()` and looks it up with `categories.find`
+- The header title is `category?.name ?? 'Category'`, and the screen shows the category name with a "Products coming next" placeholder
+- An unknown ID such as `/category/999` shows "Category not found" instead of crashing
+- Category screens open in the root Stack above the tabs, and the back button returns to Home
