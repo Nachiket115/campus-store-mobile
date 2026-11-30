@@ -1,9 +1,13 @@
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors } from '@/constants/colors';
 
 export default function HomeScreen() {
+  const [searchQuery, setSearchQuery] = useState('');
+  const trimmedQuery = searchQuery.trim();
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -31,8 +35,26 @@ export default function HomeScreen() {
             placeholder="Search pens, snacks, mugs and more"
             placeholderTextColor={colors.pencil}
             accessibilityLabel="Search campus essentials"
+            value={searchQuery}
+            onChangeText={setSearchQuery}
           />
+          {searchQuery.length > 0 && (
+            <Pressable
+              style={styles.clearButton}
+              onPress={() => setSearchQuery('')}
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+              hitSlop={8}>
+              <Text style={styles.clearText}>✕</Text>
+            </Pressable>
+          )}
         </View>
+
+        {trimmedQuery.length > 0 && (
+          <Text style={styles.searchPreview}>
+            Searching for: <Text style={styles.searchTerm}>{trimmedQuery}</Text>
+          </Text>
+        )}
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Shop by Category</Text>
@@ -131,6 +153,29 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     fontSize: 16,
     color: colors.ink,
+  },
+  clearButton: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.paper,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  clearText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.pencil,
+  },
+  searchPreview: {
+    marginTop: -8,
+    fontSize: 15,
+    color: colors.pencil,
+  },
+  searchTerm: {
+    fontWeight: '700',
+    color: colors.ink,
+    backgroundColor: colors.highlighter,
   },
   section: {
     gap: 8,
