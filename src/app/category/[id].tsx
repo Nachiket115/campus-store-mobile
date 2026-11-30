@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { Alert, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Image, StyleSheet, Text, View } from 'react-native';
 
 import ProductCard from '@/components/ProductCard';
 import { colors } from '@/constants/colors';
@@ -29,24 +29,33 @@ export default function CategoryScreen() {
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <>
       <Stack.Screen options={{ title }} />
-
-      <Image source={{ uri: category.image }} style={styles.banner} accessibilityIgnoresInvertColors />
-
-      <View style={styles.heading}>
-        <Text style={styles.title}>{category.name}</Text>
-        <Text style={styles.count}>
-          {categoryProducts.length} {categoryProducts.length === 1 ? 'item' : 'items'}
-        </Text>
-      </View>
-
-      <View style={styles.grid}>
-        {categoryProducts.map((product) => (
-          <ProductCard key={product.id} product={product} onAdd={handleAdd} />
-        ))}
-      </View>
-    </ScrollView>
+      <FlatList
+        data={categoryProducts}
+        renderItem={({ item }) => <ProductCard product={item} onAdd={handleAdd} />}
+        keyExtractor={(item) => item.id}
+        numColumns={2}
+        columnWrapperStyle={styles.row}
+        style={styles.screen}
+        contentContainerStyle={styles.content}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <Image
+              source={{ uri: category.image }}
+              style={styles.banner}
+              accessibilityIgnoresInvertColors
+            />
+            <View style={styles.heading}>
+              <Text style={styles.title}>{category.name}</Text>
+              <Text style={styles.count}>
+                {categoryProducts.length} {categoryProducts.length === 1 ? 'item' : 'items'}
+              </Text>
+            </View>
+          </View>
+        }
+      />
+    </>
   );
 }
 
@@ -58,7 +67,14 @@ const styles = StyleSheet.create({
   content: {
     padding: 16,
     paddingBottom: 40,
+    gap: 14,
+  },
+  header: {
     gap: 16,
+    marginBottom: 2,
+  },
+  row: {
+    justifyContent: 'space-between',
   },
   banner: {
     width: '100%',
@@ -80,12 +96,6 @@ const styles = StyleSheet.create({
   count: {
     fontSize: 15,
     color: colors.pencil,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: 14,
   },
   notFound: {
     flex: 1,
