@@ -1,12 +1,18 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import CategoryCard from '@/components/CategoryCard';
 import { colors } from '@/constants/colors';
+import { Category, categories } from '@/data/categories';
 
 export default function HomeScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const trimmedQuery = searchQuery.trim();
+
+  const handleCategoryPress = (category: Category) => {
+    Alert.alert(category.name, `Browsing for ${category.name} opens here soon.`);
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -63,6 +69,12 @@ export default function HomeScreen() {
             sorted. Pick a category to see what is in stock near you.
           </Text>
         </View>
+
+        <View style={styles.grid}>
+          {categories.map((category) => (
+            <CategoryCard key={category.id} category={category} onPress={handleCategoryPress} />
+          ))}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -76,7 +88,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: 32,
+    paddingBottom: 120,
     gap: 20,
   },
   idCard: {
@@ -176,6 +188,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.ink,
     backgroundColor: colors.highlighter,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: 14,
+    marginTop: -6,
   },
   section: {
     gap: 8,
