@@ -27,10 +27,12 @@ src/
       [id].tsx         dynamic category screen
   components/
     CategoryCard.tsx   reusable category card
+    ProductCard.tsx    reusable product card
   constants/
     colors.ts          shared colour palette
   data/
     categories.ts      Category type and campus categories
+    products.ts        Product type and campus catalog
 ```
 
 ## Milestones
@@ -61,3 +63,13 @@ src/
 - The header title is `category?.name ?? 'Category'`, and the screen shows the category name with a "Products coming next" placeholder
 - An unknown ID such as `/category/999` shows "Category not found" instead of crashing
 - Category screens open in the root Stack above the tabs, and the back button returns to Home
+
+### Assignment 4: Products and reusable product cards
+
+- `src/data/products.ts` exports a `Product` type (`id`, `categoryId`, `name`, `price`, `quantity`, `image`) and 13 campus products
+- Every category has 2 or 3 products, and each `categoryId` matches a real `Category` id
+- `price` is stored as a number; the `₹` sign is added only when it is displayed
+- `ProductCard` takes a `product` and an `onAdd(product)` callback and shows the image, name (at most 2 lines), pack size, price and an ADD button
+- The category screen uses `products.filter(product => product.categoryId === id)` and renders the cards with `ScrollView` + `map` and `key={product.id}`
+- ADD shows a "Cart coming soon" alert naming that product; there is no cart state
+- An unknown category still shows "Category not found"
