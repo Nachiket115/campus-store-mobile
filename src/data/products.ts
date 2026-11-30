@@ -73,7 +73,7 @@ export const products: Product[] = [
     name: 'Classic Salted Chips',
     price: 20,
     quantity: '52 g',
-    image: unsplash('1566478989037-eec170784d0b'),
+    image: unsplash('1621447504864-d8686e12698c'),
   },
   {
     id: 'ceramic-mug',
