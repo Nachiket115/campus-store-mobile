@@ -30,4 +30,9 @@ export const categories: Category[] = [
     name: 'Room Essentials',
     image: 'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=400&q=70&fit=crop',
   },
+  {
+    id: 'lab-supplies',
+    name: 'Lab Supplies',
+    image: 'https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?w=400&q=70&fit=crop',
+  },
 ];

@@ -20,6 +20,9 @@ export default function CategoryScreen() {
     return (
       <View style={styles.notFound}>
         <Stack.Screen options={{ title }} />
+        <View style={styles.notFoundBadge}>
+          <Text style={styles.notFoundBadgeText}>?</Text>
+        </View>
         <Text style={styles.notFoundTitle}>Category not found</Text>
         <Text style={styles.notFoundBody}>
           There is no category with the ID &quot;{id}&quot;. Go back and pick one from Home.
@@ -52,6 +55,14 @@ export default function CategoryScreen() {
                 {categoryProducts.length} {categoryProducts.length === 1 ? 'item' : 'items'}
               </Text>
             </View>
+          </View>
+        }
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Text style={styles.emptyTitle}>Nothing in stock yet</Text>
+            <Text style={styles.emptyBody}>
+              {category.name} has no items right now. New stock is on its way, so check back soon.
+            </Text>
           </View>
         }
       />
@@ -97,12 +108,45 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.pencil,
   },
+  empty: {
+    padding: 20,
+    gap: 6,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.pencil,
+  },
+  emptyTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: colors.ink,
+  },
+  emptyBody: {
+    fontSize: 15,
+    lineHeight: 22,
+    color: colors.pencil,
+  },
   notFound: {
     flex: 1,
     justifyContent: 'center',
-    gap: 8,
-    padding: 16,
+    alignItems: 'center',
+    gap: 10,
+    padding: 24,
     backgroundColor: colors.paper,
+  },
+  notFoundBadge: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
+  },
+  notFoundBadgeText: {
+    fontSize: 36,
+    fontWeight: '800',
+    color: colors.highlighter,
   },
   notFoundTitle: {
     fontSize: 22,
@@ -112,6 +156,7 @@ const styles = StyleSheet.create({
   notFoundBody: {
     fontSize: 16,
     lineHeight: 24,
+    textAlign: 'center',
     color: colors.pencil,
   },
 });
