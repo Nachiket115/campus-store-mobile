@@ -39,6 +39,9 @@ The category screen reads the id with `useLocalSearchParams`, finds the category
 ## Project structure
 
 ```
+database/
+  schema.sql           category and products tables, constraints, RLS
+  schema-tests.sql     controlled constraint and foreign key checks
 src/
   app/
     _layout.tsx        root Stack
@@ -57,6 +60,72 @@ src/
     categories.ts      Category type and campus categories
     products.ts        Product type and campus catalog
 ```
+
+## Database
+
+The catalogue is moving to a Supabase project (PostgreSQL). The tables exist, but the app still reads the local arrays until the API is secured and connected.
+
+```
+category 1 ──────< products
+   id  ◄───────────  category_id
+```
+
+**category**
+
+| Column | Type | Rules |
+|---|---|---|
+| id | bigint | identity, primary key |
+| name | text | NOT NULL, UNIQUE |
+| image | text | NOT NULL |
+| created_at | timestamptz | NOT NULL, default `now()` |
+
+**products**
+
+| Column | Type | Rules |
+|---|---|---|
+| id | bigint | identity, primary key |
+| name | text | NOT NULL |
+| category_id | bigint | NOT NULL, foreign key to `category.id`, ON UPDATE CASCADE, ON DELETE RESTRICT |
+| quantity | text | NOT NULL, pack size such as "Pack of 5" |
+| price | numeric(10,2) | NOT NULL, `CHECK (price >= 0)` |
+| image | text | NOT NULL |
+| stock | integer | NOT NULL, default 0, `CHECK (stock >= 0)` |
+| is_available | boolean | NOT NULL, default true |
+| created_at | timestamptz | NOT NULL, default `now()` |
+
+### One-to-many relationship
+
+One category has many products, and every product belongs to exactly one category. The link is stored on the "many" side: `products.category_id` holds the `id` of its category.
+
+- The foreign key means a product can only point at a category that exists, so there are no orphaned products.
+- `ON DELETE RESTRICT` blocks deleting a category while products still reference it.
+- `ON UPDATE CASCADE` keeps products pointing at the right row if a category id ever changes.
+- `quantity` is text because it describes the pack ("750 ml"); `stock` is the inventory count. Price is a number, and the ₹ sign is only added in the UI.
+
+### Setup
+
+1. Create a Supabase project with the Data API on, automatic table exposure off and RLS on.
+2. In the SQL Editor, run `database/schema.sql` once. Running it again fails with `42P07 relation "category" already exists`, so it cannot create duplicate tables.
+3. RLS is enabled on both tables and there are no policies yet, so client roles can read nothing. Read-only access is added later.
+
+### Constraint tests
+
+`database/schema-tests.sql` was run one statement at a time in the SQL Editor:
+
+| Test | Result |
+|---|---|
+| Insert a category without an id | Created with generated `id = 1` |
+| Insert a valid product | Created with `id = 2`, `stock = 0`, `is_available = true` |
+| Product with price `-5` | Rejected, `23514` check constraint `products_price_check` |
+| Product with `category_id = 999999` | Rejected, `23503` foreign key `products_category_id_fkey` |
+| Product with a `NULL` name | Rejected, `23502` not-null constraint |
+| Second category named "Schema Test" | Rejected, `23505` unique constraint `category_name_key` |
+| Delete a category that still has a product | Rejected, `23503` key is still referenced from `products` |
+| Clean-up deletes | Both tables back to 0 rows |
+
+Failed inserts still use up identity values (ids 3–5 were skipped), so the seed data never assumes sequential ids.
+
+<img src="docs/screenshots/a6-rls-enabled.jpg" alt="SQL Editor showing RLS enabled on category and products" width="420"> <img src="docs/screenshots/a6-negative-price-rejected.jpg" alt="Negative price rejected by the check constraint" width="420">
 
 ## TypeScript models
 
@@ -166,3 +235,12 @@ xcrun simctl openurl booted "exp://127.0.0.1:8081/--/category/999"
 - The selected tab uses the app's ink colour, and the chips product uses an unbranded photo
 
 <img src="docs/screenshots/a5-product-grid.jpg" alt="Two-column FlatList of Study Gear products" width="240"> <img src="docs/screenshots/a5-empty-category.jpg" alt="Lab Supplies empty state" width="240"> <img src="docs/screenshots/a5-not-found.jpg" alt="Category not found screen with question mark badge" width="240">
+
+### Assignment 6: Supabase database schema
+
+- Own Supabase project with the Data API on, automatic table exposure off and RLS on
+- `public.category` and `public.products` created from `database/schema.sql`, with identity primary keys, NOT NULL and UNIQUE rules, a non-negative price check and default stock and availability
+- `products.category_id` is a required foreign key to `category.id` that blocks deleting a category that still has products
+- RLS is enabled on both tables with no write policies
+- Controlled tests in `database/schema-tests.sql` show generated ids, and that a negative price, a missing category, a missing name and a duplicate category name are all rejected
+- The app still runs on the local arrays from A5
