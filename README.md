@@ -42,6 +42,8 @@ The category screen reads the id with `useLocalSearchParams`, finds the category
 database/
   schema.sql           category and products tables, constraints, RLS
   schema-tests.sql     controlled constraint and foreign key checks
+  seed.sql             campus categories and products, safe to re-run
+  queries.sql          catalogue query exercises and a targeted update
 src/
   app/
     _layout.tsx        root Stack
@@ -63,7 +65,7 @@ src/
 
 ## Database
 
-The catalogue is moving to a Supabase project (PostgreSQL). The tables exist, but the app still reads the local arrays until the API is secured and connected.
+The catalogue is moving to a Supabase project (PostgreSQL). The tables are created and seeded, but the app still reads the local arrays until the API is secured and connected.
 
 ```
 category 1 ──────< products
@@ -126,6 +128,52 @@ One category has many products, and every product belongs to exactly one categor
 Failed inserts still use up identity values (ids 3–5 were skipped), so the seed data never assumes sequential ids.
 
 <img src="docs/screenshots/a6-rls-enabled.jpg" alt="SQL Editor showing RLS enabled on category and products" width="420"> <img src="docs/screenshots/a6-negative-price-rejected.jpg" alt="Negative price rejected by the check constraint" width="420">
+
+### Seed data
+
+`database/seed.sql` holds the same campus catalogue as the app's local arrays, plus two new Stationery items.
+
+- Categories use `ON CONFLICT (name) DO NOTHING`, so a re-run skips names that already exist.
+- Products are inserted from a `VALUES` list joined to `category` by name, so each `category_id` is looked up rather than typed in.
+- `WHERE NOT EXISTS` skips any product name already in the table, so a re-run never adds duplicates.
+
+How it was loaded:
+
+1. Ran the category `INSERT` on its own. The generated ids came out as 5–10, not 1–6, because the constraint tests had already used some values.
+2. Added **Sticky Notes Pad** by hand in Table Editor (`category_id` 5 = Stationery). It got product id 6.
+3. Ran the whole `seed.sql`. The categories and the Sticky Notes row were skipped and the other 14 products were inserted.
+
+| Category | id | Products |
+|---|---:|---:|
+| Stationery | 5 | 4 |
+| Snacks | 6 | 3 |
+| Study Gear | 7 | 3 |
+| Bottles & Mugs | 8 | 3 |
+| Room Essentials | 9 | 2 |
+| Lab Supplies | 10 | 0 |
+
+That is 6 categories and 15 products. Snacks, Study Gear and Bottles & Mugs have an odd count, and Lab Supplies is empty on purpose.
+
+All product and category images are HTTPS links that were checked to return an image. **Neon Highlighters** and **Sticky Notes Pad** use placehold.co PNGs, which are temporary placeholders until real photos are available.
+
+### Query results
+
+From `database/queries.sql`, run in the SQL Editor:
+
+| Question | Result |
+|---|---|
+| All categories / all products | 6 categories (ids 5–10) and 15 products |
+| Products in Snacks | Classic Salted Chips ₹20, Choco Chip Cookies ₹40, Masala Instant Noodles ₹14 |
+| Name contains "note" (`ILIKE '%note%'`) | Sticky Notes Pad, Ruled Lecture Notebook |
+| Price below ₹100, cheapest first | Noodles 14, Water 20, Chips 20, Cookies 40, Sticky Notes 45, Gel Pens 60, Notebook 85 |
+| All products by price | 15 rows from ₹14 (Noodles) to ₹1299 (Laptop Backpack) |
+| Products joined to category names | 15 rows, each with its category name |
+| Products per category (`LEFT JOIN`, `GROUP BY`) | 4, 3, 3, 3, 2 and 0 for Lab Supplies |
+| Targeted image update | `WHERE name = 'Neon Highlighters'` changed 1 row (id 16); Sticky Notes Pad kept its image |
+
+The count uses `LEFT JOIN` so Lab Supplies still appears with 0. An inner `JOIN` would drop it.
+
+<img src="docs/screenshots/a7-manual-insert.jpg" alt="Sticky Notes Pad inserted by hand in Table Editor" width="420"> <img src="docs/screenshots/a7-targeted-update.jpg" alt="UPDATE returning the one changed Neon Highlighters row" width="420">
 
 ## TypeScript models
 
@@ -243,4 +291,12 @@ xcrun simctl openurl booted "exp://127.0.0.1:8081/--/category/999"
 - `products.category_id` is a required foreign key to `category.id` that blocks deleting a category that still has products
 - RLS is enabled on both tables with no write policies
 - Controlled tests in `database/schema-tests.sql` show generated ids, and that a negative price, a missing category, a missing name and a duplicate category name are all rejected
+- The app still runs on the local arrays from A5
+
+### Assignment 7: Seeded catalogue and SQL queries
+
+- 6 campus categories and 15 products loaded into Supabase, with at least 2 products in every stocked category and three odd-count categories
+- Category ids are resolved by name in `database/seed.sql`, never assumed to start at 1
+- One product added by hand in Table Editor and the rest by batch SQL, with no duplicates thanks to `ON CONFLICT` and `WHERE NOT EXISTS`
+- `database/queries.sql` covers listing, filtering by category, `ILIKE` search, price filter and sort, `JOIN`, a `LEFT JOIN` count per category and a targeted `UPDATE ... RETURNING`
 - The app still runs on the local arrays from A5
