@@ -13,7 +13,7 @@ const unsplash = (photoId: string) =>
 export const products: Product[] = [
   {
     id: 'gel-pen-pack',
-    categoryId: 'stationery',
+    categoryId: '5',
     name: 'Smooth Gel Pens, Blue',
     price: 60,
     quantity: 'Pack of 5',
@@ -21,7 +21,7 @@ export const products: Product[] = [
   },
   {
     id: 'ruled-notebook',
-    categoryId: 'stationery',
+    categoryId: '5',
     name: 'Ruled Lecture Notebook',
     price: 85,
     quantity: '200 pages',
@@ -29,7 +29,7 @@ export const products: Product[] = [
   },
   {
     id: 'scientific-calculator',
-    categoryId: 'study-gear',
+    categoryId: '7',
     name: 'Scientific Calculator for Engineering Exams',
     price: 1150,
     quantity: '1 unit',
@@ -37,7 +37,7 @@ export const products: Product[] = [
   },
   {
     id: 'laptop-backpack',
-    categoryId: 'study-gear',
+    categoryId: '7',
     name: 'Laptop Backpack',
     price: 1299,
     quantity: '25 L',
@@ -45,7 +45,7 @@ export const products: Product[] = [
   },
   {
     id: 'study-headphones',
-    categoryId: 'study-gear',
+    categoryId: '7',
     name: 'Wired Study Headphones',
     price: 899,
     quantity: '1 unit',
@@ -53,7 +53,7 @@ export const products: Product[] = [
   },
   {
     id: 'choco-chip-cookies',
-    categoryId: 'snacks',
+    categoryId: '6',
     name: 'Choco Chip Cookies',
     price: 40,
     quantity: '150 g',
@@ -61,7 +61,7 @@ export const products: Product[] = [
   },
   {
     id: 'instant-noodles',
-    categoryId: 'snacks',
+    categoryId: '6',
     name: 'Masala Instant Noodles',
     price: 14,
     quantity: '70 g',
@@ -69,7 +69,7 @@ export const products: Product[] = [
   },
   {
     id: 'salted-chips',
-    categoryId: 'snacks',
+    categoryId: '6',
     name: 'Classic Salted Chips',
     price: 20,
     quantity: '52 g',
@@ -77,7 +77,7 @@ export const products: Product[] = [
   },
   {
     id: 'ceramic-mug',
-    categoryId: 'bottles',
+    categoryId: '8',
     name: 'Plain Ceramic Mug',
     price: 249,
     quantity: '350 ml',
@@ -85,7 +85,7 @@ export const products: Product[] = [
   },
   {
     id: 'water-bottle',
-    categoryId: 'bottles',
+    categoryId: '8',
     name: 'Packaged Drinking Water',
     price: 20,
     quantity: '1 L',
@@ -93,7 +93,7 @@ export const products: Product[] = [
   },
   {
     id: 'steel-bottle',
-    categoryId: 'bottles',
+    categoryId: '8',
     name: 'Insulated Steel Bottle',
     price: 599,
     quantity: '750 ml',
@@ -101,7 +101,7 @@ export const products: Product[] = [
   },
   {
     id: 'desk-lamp',
-    categoryId: 'room-essentials',
+    categoryId: '9',
     name: 'LED Study Desk Lamp',
     price: 749,
     quantity: '1 unit',
@@ -109,7 +109,7 @@ export const products: Product[] = [
   },
   {
     id: 'hostel-pillow',
-    categoryId: 'room-essentials',
+    categoryId: '9',
     name: 'Soft Hostel Pillow',
     price: 349,
     quantity: '40 x 60 cm',
