@@ -2,7 +2,7 @@
 
 A mobile app for browsing campus essentials: stationery, snacks, study gear, bottles, room essentials and lab supplies. Built with Expo, React Native, TypeScript and Expo Router.
 
-CampusStore is a browsing app only. There is no cart, checkout or login, and all data comes from local arrays.
+CampusStore is a browsing app only. There is no cart, checkout or login. Home loads its categories live from Supabase. The category screen still uses local product data while the move to Supabase is in progress.
 
 <img src="docs/screenshots/a5-home-categories.jpg" alt="Home screen category grid" width="240"> <img src="docs/screenshots/a5-product-grid.jpg" alt="Study Gear products in a two-column list" width="240"> <img src="docs/screenshots/a5-empty-category.jpg" alt="Lab Supplies with no items in stock" width="240">
 
@@ -10,8 +10,18 @@ CampusStore is a browsing app only. There is no cart, checkout or login, and all
 
 ```bash
 npm install
+cp .env.example .env
 npx expo start
 ```
+
+Fill in `.env` with your own Supabase project URL and **publishable** key:
+
+```
+EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+EXPO_PUBLIC_SUPABASE_KEY=sb_publishable_...
+```
+
+`EXPO_PUBLIC_` values are built into the app bundle, so only put values here that are safe for the public. Never add the secret key or the database password. After changing `.env`, restart with `npx expo start -c` so the new values are picked up.
 
 Scan the QR code with Expo Go, or press `i` for the iOS simulator or `a` for the Android emulator.
 
@@ -47,6 +57,8 @@ database/
   permissions.sql      read-only grants, SELECT policies and checks
 postman/
   campusstore.postman_collection.json   Data API requests, variables left blank
+utils/
+  supabase.ts          Supabase client, or null when .env is missing
 src/
   app/
     _layout.tsx        root Stack
@@ -62,8 +74,10 @@ src/
   constants/
     colors.ts          shared colour palette
   data/
-    categories.ts      Category type and campus categories
+    categories.ts      campus categories (ids match the database)
     products.ts        Product type and campus catalog
+  types/
+    category.ts        shared Category type
 ```
 
 ## Database
@@ -226,6 +240,46 @@ The `PATCH` is a no-op on purpose: it sets the price the product already has, so
 
 <img src="docs/screenshots/a8-read-only-grants.jpg" alt="Privilege check showing SELECT only for anon and authenticated" width="420"> <img src="docs/screenshots/a8-postman-snacks.jpg" alt="Postman GET of Snacks products returning 200" width="420"> <img src="docs/screenshots/a8-guest-patch-denied.jpg" alt="Postman guest PATCH denied with 401 permission denied" width="420">
 
+## Live categories
+
+Home reads the `category` table with the Supabase JS client:
+
+```ts
+supabase.from('category').select('id,name,image').order('id')
+```
+
+The query runs once in a `useEffect` each time Home mounts. Database ids are numbers, but routes use strings, so each id goes through `String(id)` before it reaches a card or `router.push`. An `active` flag in the effect's cleanup stops a late response from updating a screen that has already closed.
+
+Home shows one of four states:
+
+| State | When | What Home shows |
+|---|---|---|
+| Loading | Request in flight | Spinner and "Loading categories..." |
+| Error | Request failed, or `.env` missing | "Could not load categories" and the reason |
+| Empty | Request worked but returned no rows | "No categories yet" |
+| Loaded | Rows returned | The category grid |
+
+There is no fallback to the local list. If Supabase is down, Home says so instead of quietly showing old data.
+
+### Migration checkpoint
+
+Only Home is live so far. The category screen still reads `src/data/products.ts`, so its products do not change when the database changes. To keep navigation working, the local category ids were changed from slugs to the database ids (`'5'` to `'10'`), so tapping a live card still opens the right local products. The next step moves the category screen to Supabase as well and removes `src/data`.
+
+### Live checks
+
+| Check | How | Result |
+|---|---|---|
+| Live load | Open the app | 6 categories from Supabase, in id order |
+| Live edit | Rename Snacks to "Late-Night Snacks" in Table Editor, reopen the app | New name on the card, no code change; renamed back afterwards |
+| Navigation | Tap Snacks (id 6) | Snacks screen with 3 products, back returns to Home |
+| Empty | Category policy set to `USING (false)` | API returns `[]`, Home shows "No categories yet"; policy restored |
+| Request error | `REVOKE SELECT ON public.category FROM anon` | API returns `42501`, Home shows "permission denied for table category"; grant restored |
+| Missing config | `.env` renamed, restarted with `-c` | "Supabase is not configured..." and no crash; `.env` restored |
+
+A change in the database appears the next time Home mounts, for example when the app is reopened. Home does not poll or subscribe for live updates.
+
+<img src="docs/screenshots/a9-home-live.jpg" alt="Home loading categories from Supabase" width="200"> <img src="docs/screenshots/a9-live-edit.jpg" alt="Renamed category shown without a code change" width="200"> <img src="docs/screenshots/a9-empty.jpg" alt="Home empty state" width="200"> <img src="docs/screenshots/a9-request-error.jpg" alt="Home permission denied error" width="200"> <img src="docs/screenshots/a9-missing-config.jpg" alt="Home missing configuration message" width="200">
+
 ## TypeScript models
 
 ```ts
@@ -360,3 +414,13 @@ xcrun simctl openurl booted "exp://127.0.0.1:8081/--/category/999"
 - Postman collection covers all categories, all products, a category filter, a price filter with sort, a denied guest `PATCH` and a check that the row is unchanged
 - Hiding a product with `is_available = false` removes it from public reads until it is restored
 - No mobile SDK yet; the app still runs on the local arrays from A5
+
+### Assignment 9: Live categories on Home
+
+- `@supabase/supabase-js` installed with `npx expo install`, and the client set up in `utils/supabase.ts` from `EXPO_PUBLIC_` variables
+- `.env` is gitignored, and `.env.example` lists the variable names with no values
+- Home fetches `id`, `name` and `image` from `category`, ordered by id, with loading, error and empty states, and no local fallback
+- Numeric database ids are turned into strings before navigation
+- The `Category` type moved to `src/types/category.ts`
+- Local category ids now match the database, so the category screen keeps working on local products until the next assignment
+- Checked on the iOS simulator: live load, a live rename, navigation, empty, permission error and missing config
