@@ -1,7 +1,7 @@
 import { Image, Pressable, StyleSheet, Text } from 'react-native';
 
 import { colors } from '@/constants/colors';
-import { Category } from '@/data/categories';
+import type { Category } from '@/types/category';
 
 type CategoryCardProps = {
   category: Category;

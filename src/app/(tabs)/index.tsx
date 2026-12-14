@@ -5,7 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import CategoryCard from '@/components/CategoryCard';
 import { colors } from '@/constants/colors';
-import { Category, categories } from '@/data/categories';
+import { categories } from '@/data/categories';
+import type { Category } from '@/types/category';
 
 export default function HomeScreen() {
   const [searchQuery, setSearchQuery] = useState('');
