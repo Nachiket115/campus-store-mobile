@@ -1,7 +1,7 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/constants/colors';
-import { Product } from '@/data/products';
+import type { Product } from '@/types/product';
 
 type ProductCardProps = {
   product: Product;

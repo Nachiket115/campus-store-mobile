@@ -4,13 +4,14 @@ import { Alert, FlatList, Image, StyleSheet, Text, View } from 'react-native';
 import ProductCard from '@/components/ProductCard';
 import { colors } from '@/constants/colors';
 import { categories } from '@/data/categories';
-import { Product, products } from '@/data/products';
+import { products } from '@/data/products';
+import type { Product } from '@/types/product';
 
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const category = categories.find((item) => item.id === id);
   const title = category?.name ?? 'Category';
-  const categoryProducts = products.filter((product) => product.categoryId === id);
+  const categoryProducts = products.filter((product) => product.category_id === id);
 
   const handleAdd = (product: Product) => {
     Alert.alert('Cart coming soon', `${product.name} can be added once the cart is ready.`);
