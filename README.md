@@ -2,9 +2,9 @@
 
 A mobile app for browsing campus essentials: stationery, snacks, study gear, bottles, room essentials and lab supplies. Built with Expo, React Native, TypeScript and Expo Router.
 
-CampusStore is a browsing app only. There is no cart, checkout or login. Home loads its categories live from Supabase. The category screen still uses local product data while the move to Supabase is in progress.
+CampusStore is a browsing app only. There is no cart, checkout or login. Every category and product is loaded live from a Supabase database through its read-only Data API.
 
-<img src="docs/screenshots/a5-home-categories.jpg" alt="Home screen category grid" width="240"> <img src="docs/screenshots/a5-product-grid.jpg" alt="Study Gear products in a two-column list" width="240"> <img src="docs/screenshots/a5-empty-category.jpg" alt="Lab Supplies with no items in stock" width="240">
+<img src="docs/screenshots/a9-home-live.jpg" alt="Home screen with categories from Supabase" width="240"> <img src="docs/screenshots/a10-live-update.jpg" alt="Snacks products loaded from Supabase" width="240"> <img src="docs/screenshots/a10-empty-category.jpg" alt="Lab Supplies with no items in stock" width="240">
 
 ## Run it
 
@@ -33,9 +33,11 @@ Root Stack (src/app/_layout.tsx)
 │   ├── Home      index.tsx     search + category grid
 │   └── Explore   explore.tsx
 └── category/[id]               opens above the tabs, back returns to Home
-    ├── known id, has products  banner, title, item count, 2-column product list
-    ├── known id, no products   same header + "Nothing in stock yet"
-    └── unknown id              "Category not found"
+    ├── loading                 spinner + "Loading products..."
+    ├── request failed          "Could not load this category" + reason
+    ├── unknown id              "Category not found"
+    ├── known id, no products   banner, title, "0 items" + "Nothing in stock yet"
+    └── known id, has products  banner, title, item count, 2-column product list
 ```
 
 Tapping a category card on Home calls:
@@ -44,7 +46,7 @@ Tapping a category card on Home calls:
 router.push({ pathname: '/category/[id]', params: { id: category.id } });
 ```
 
-The category screen reads the id with `useLocalSearchParams`, finds the category with `categories.find`, and gets its products with `products.filter`.
+The category screen reads the id with `useLocalSearchParams` and asks Supabase for that category and its products.
 
 ## Project structure
 
@@ -73,16 +75,14 @@ src/
     ProductCard.tsx    reusable product card
   constants/
     colors.ts          shared colour palette
-  data/
-    categories.ts      campus categories (ids match the database)
-    products.ts        Product type and campus catalog
   types/
-    category.ts        shared Category type
+    category.ts        Category type
+    product.ts         Product type
 ```
 
 ## Database
 
-The catalogue is moving to a Supabase project (PostgreSQL). The tables are created and seeded, but the app still reads the local arrays until the API is secured and connected.
+The catalogue lives in a Supabase project (PostgreSQL). The app reads it through the Data API, as described in [Live catalogue](#live-catalogue).
 
 ```
 category 1 ──────< products
@@ -148,7 +148,7 @@ Failed inserts still use up identity values (ids 3–5 were skipped), so the see
 
 ### Seed data
 
-`database/seed.sql` holds the same campus catalogue as the app's local arrays, plus two new Stationery items.
+`database/seed.sql` holds the campus catalogue that used to live in the app's local arrays, plus two new Stationery items.
 
 - Categories use `ON CONFLICT (name) DO NOTHING`, so a re-run skips names that already exist.
 - Products are inserted from a `VALUES` list joined to `category` by name, so each `category_id` is looked up rather than typed in.
@@ -240,17 +240,29 @@ The `PATCH` is a no-op on purpose: it sets the price the product already has, so
 
 <img src="docs/screenshots/a8-read-only-grants.jpg" alt="Privilege check showing SELECT only for anon and authenticated" width="420"> <img src="docs/screenshots/a8-postman-snacks.jpg" alt="Postman GET of Snacks products returning 200" width="420"> <img src="docs/screenshots/a8-guest-patch-denied.jpg" alt="Postman guest PATCH denied with 401 permission denied" width="420">
 
-## Live categories
+## Live catalogue
 
-Home reads the `category` table with the Supabase JS client:
+```
+Supabase (PostgreSQL)
+  category 1 ──< products        products.category_id → category.id
+        │
+  Data API (PostgREST), anon role: SELECT only, RLS on
+        │  publishable key from .env
+utils/supabase.ts  createClient, or null when .env is missing
+        │
+  ├── Home              select category, order by id
+  └── category/[id]     category by id + its products, in parallel
+```
+
+There is no local catalogue any more: `src/data` was removed, and nothing falls back to bundled data. If Supabase cannot be reached, the screen says so.
+
+### Home
 
 ```ts
 supabase.from('category').select('id,name,image').order('id')
 ```
 
 The query runs once in a `useEffect` each time Home mounts. Database ids are numbers, but routes use strings, so each id goes through `String(id)` before it reaches a card or `router.push`. An `active` flag in the effect's cleanup stops a late response from updating a screen that has already closed.
-
-Home shows one of four states:
 
 | State | When | What Home shows |
 |---|---|---|
@@ -259,26 +271,67 @@ Home shows one of four states:
 | Empty | Request worked but returned no rows | "No categories yet" |
 | Loaded | Rows returned | The category grid |
 
-There is no fallback to the local list. If Supabase is down, Home says so instead of quietly showing old data.
+### Category screen
 
-### Migration checkpoint
+```ts
+const [categoryResult, productResult] = await Promise.all([
+  supabase.from('category').select('id,name,image').eq('id', id).maybeSingle(),
+  supabase
+    .from('products')
+    .select('id,name,image,category_id,quantity,price')
+    .eq('category_id', id)
+    .order('id'),
+]);
+```
 
-Only Home is live so far. The category screen still reads `src/data/products.ts`, so its products do not change when the database changes. To keep navigation working, the local category ids were changed from slugs to the database ids (`'5'` to `'10'`), so tapping a live card still opens the right local products. The next step moves the category screen to Supabase as well and removes `src/data`.
+- `eq` filters on the server, so only that category's products come back. In Week 2 this was a local `find` and `filter`.
+- `maybeSingle` returns one row or `null`. `null` means the category does not exist, which is different from a failed request.
+- `Promise.all` sends both requests at once, because neither needs the other's result.
+- The effect depends on `[id]`. When the id changes it clears the old category and products first, so old data never shows under a new title. The `active` flag ignores a response that arrives after the screen has moved on.
+- `id` and `category_id` become strings and `price` becomes a number before they reach `ProductCard`.
+
+| State | When | What the screen shows |
+|---|---|---|
+| Loading | Requests in flight | Spinner and "Loading products..." |
+| Error | Either request failed, or `.env` missing | "Could not load this category" and the reason |
+| Not found | Request worked, `maybeSingle` returned `null` | "Category not found" |
+| Empty | Category exists, no products | Banner, "0 items", "Nothing in stock yet" |
+| Loaded | Category and products | Banner, item count, 2-column grid |
+
+**Odd counts.** A `FlatList` with `numColumns={2}` leaves the last card alone on its row. The screen adds one layout-only cell to the list it renders (`{ key: 'empty-column', product: null }`), drawn as an empty view the same width as a card. It is never added to the products themselves, so the header count stays correct and the database is never touched.
+
+**ADD** still only shows a "Cart coming soon" alert naming the product. Nothing is written anywhere.
 
 ### Live checks
 
+All checked on the iOS simulator (iPhone 17) with the publishable key. Every database change below was undone afterwards.
+
 | Check | How | Result |
 |---|---|---|
-| Live load | Open the app | 6 categories from Supabase, in id order |
-| Live edit | Rename Snacks to "Late-Night Snacks" in Table Editor, reopen the app | New name on the card, no code change; renamed back afterwards |
-| Navigation | Tap Snacks (id 6) | Snacks screen with 3 products, back returns to Home |
-| Empty | Category policy set to `USING (false)` | API returns `[]`, Home shows "No categories yet"; policy restored |
-| Request error | `REVOKE SELECT ON public.category FROM anon` | API returns `42501`, Home shows "permission denied for table category"; grant restored |
-| Missing config | `.env` renamed, restarted with `-c` | "Supabase is not configured..." and no crash; `.env` restored |
+| Home live load | Open the app | 6 categories from Supabase, in id order |
+| Home live edit | Rename Snacks to "Late-Night Snacks", reopen the app | New name on the card, no code change |
+| Home empty | Category policy set to `USING (false)` | API returns `[]`, "No categories yet" |
+| Home request error | `REVOKE SELECT ON public.category FROM anon` | "permission denied for table category" |
+| Missing config | `.env` renamed, restarted with `-c` | "Supabase is not configured..." and no crash |
+| Category products | Open each category | Only its own products; Snacks and Study Gear show 3 with equal-width cards |
+| Product update | Choco Chip Cookies price set to 45, reopen Snacks | ₹45 shown, no code change |
+| Product insert | Roasted Peanuts added to Snacks, reopen Snacks | "4 items" and the new card, no code change |
+| Empty category | Open Lab Supplies (id 10) | "0 items" and "Nothing in stock yet" |
+| Unknown id | Open `/category/999` | "Category not found", no crash |
+| Category request error | `REVOKE SELECT ON public.products FROM anon` | "Could not load this category: permission denied for table products" |
+| Switching and Back | Study Gear, then Snacks, then Back | Each screen shows its own products; Back returns to the previous screen |
+| ADD | Tap ADD on the calculator | Alert names that product |
 
-A change in the database appears the next time Home mounts, for example when the app is reopened. Home does not poll or subscribe for live updates.
+<img src="docs/screenshots/a10-live-update.jpg" alt="Snacks after a price update and a new product" width="200"> <img src="docs/screenshots/a10-empty-category.jpg" alt="Empty Lab Supplies category" width="200"> <img src="docs/screenshots/a10-not-found.jpg" alt="Category not found for id 999" width="200"> <img src="docs/screenshots/a10-request-error.jpg" alt="Category request error" width="200">
 
-<img src="docs/screenshots/a9-home-live.jpg" alt="Home loading categories from Supabase" width="200"> <img src="docs/screenshots/a9-live-edit.jpg" alt="Renamed category shown without a code change" width="200"> <img src="docs/screenshots/a9-empty.jpg" alt="Home empty state" width="200"> <img src="docs/screenshots/a9-request-error.jpg" alt="Home permission denied error" width="200"> <img src="docs/screenshots/a9-missing-config.jpg" alt="Home missing configuration message" width="200">
+<img src="docs/screenshots/a9-live-edit.jpg" alt="Renamed category shown without a code change" width="200"> <img src="docs/screenshots/a9-empty.jpg" alt="Home empty state" width="200"> <img src="docs/screenshots/a9-request-error.jpg" alt="Home permission denied error" width="200"> <img src="docs/screenshots/a9-missing-config.jpg" alt="Home missing configuration message" width="200">
+
+### Known limitations
+
+- **Refresh on mount.** Data is fetched when a screen opens. A change in the database shows up the next time the screen is opened; there is no polling or realtime subscription.
+- **Images come from other hosts.** Product and category images are URLs on Unsplash and placehold.co. If a host is slow or down, the grey image box stays empty, but names, prices and counts still show. Placeholder images are temporary until real product photos exist.
+- **Non-numeric ids.** `/category/abc` is not a valid `bigint`, so Postgres rejects the filter and the screen shows the error state, not "Category not found". Every id the app itself creates is numeric.
+- **Hidden products.** Products with `is_available = false` are filtered out by RLS, so they never reach the app.
 
 ## TypeScript models
 
@@ -291,11 +344,11 @@ type Category = {
 
 type Product = {
   id: string;
-  categoryId: string; // matches a Category id
   name: string;
-  price: number;      // stored as a number, shown as ₹ in the UI
-  quantity: string;   // pack size, e.g. "Pack of 5" or "750 ml"
   image: string;
+  category_id: string; // matches a Category id
+  quantity: string;    // pack size, e.g. "Pack of 5" or "750 ml"
+  price: number;       // numeric(10,2) in Postgres, shown as ₹ in the UI
 };
 ```
 
@@ -317,7 +370,7 @@ All checked on the iOS simulator (iPhone 17).
 | Type only spaces | Clear button appears, no preview (the query is trimmed) |
 | Tap the clear button | Input and preview are cleared |
 | Tap each category card | The matching category screen opens with its name as the title |
-| Open Snacks | Only the 3 snacks are listed, two per row, with "3 items" |
+| Open Snacks | Only the 3 snacks from Supabase are listed, two per row, with "3 items" and an equal-width third card |
 | Long product name (scientific calculator) | Name is cut to 2 lines |
 | Tap ADD on a product | Alert says that product can be added once the cart is ready |
 | Open Lab Supplies | Header shows "0 items" and the "Nothing in stock yet" message |
@@ -424,3 +477,14 @@ xcrun simctl openurl booted "exp://127.0.0.1:8081/--/category/999"
 - The `Category` type moved to `src/types/category.ts`
 - Local category ids now match the database, so the category screen keeps working on local products until the next assignment
 - Checked on the iOS simulator: live load, a live rename, navigation, empty, permission error and missing config
+
+### Assignment 10: Live product catalogue
+
+- `Product` moved to `src/types/product.ts`, with `category_id` replacing `categoryId` everywhere
+- The category screen loads the category with `eq` and `maybeSingle`, and its products with `eq('category_id', id)`, together in `Promise.all`
+- The effect re-runs when the route id changes, clears old data first and ignores stale responses
+- Loading, request error, category not found and empty category are separate screens
+- Ids are normalised to strings and prices to numbers; `ProductCard` is unchanged apart from its type import
+- Odd-count grids get a layout-only empty cell, never a fake product, and the header count uses the real products
+- `src/data` removed; every category and product now comes from Supabase
+- Checked on the iOS simulator: every category, a live price update, a new product, the empty category, an unknown id, a permission error, switching, Back and ADD
