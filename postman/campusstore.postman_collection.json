@@ -1,0 +1,274 @@
+{
+  "info": {
+    "name": "CampusStore Data API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. All categories",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/category?select=id,name,image&order=id.asc",
+          "host": [
+            "{{SUPABASE_URL}}"
+          ],
+          "path": [
+            "rest",
+            "v1",
+            "category"
+          ],
+          "query": [
+            {
+              "key": "select",
+              "value": "id,name,image"
+            },
+            {
+              "key": "order",
+              "value": "id.asc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "2. All products",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/products?select=id,name,category_id,quantity,price,image&order=id.asc",
+          "host": [
+            "{{SUPABASE_URL}}"
+          ],
+          "path": [
+            "rest",
+            "v1",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "select",
+              "value": "id,name,category_id,quantity,price,image"
+            },
+            {
+              "key": "order",
+              "value": "id.asc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "3. Products in Snacks (category 6)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/products?select=id,name,price,category_id&category_id=eq.6&order=id.asc",
+          "host": [
+            "{{SUPABASE_URL}}"
+          ],
+          "path": [
+            "rest",
+            "v1",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "select",
+              "value": "id,name,price,category_id"
+            },
+            {
+              "key": "category_id",
+              "value": "eq.6"
+            },
+            {
+              "key": "order",
+              "value": "id.asc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "4. Products under 100, cheapest first",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/products?select=id,name,price&price=lt.100&order=price.asc",
+          "host": [
+            "{{SUPABASE_URL}}"
+          ],
+          "path": [
+            "rest",
+            "v1",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "select",
+              "value": "id,name,price"
+            },
+            {
+              "key": "price",
+              "value": "lt.100"
+            },
+            {
+              "key": "order",
+              "value": "price.asc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "5. Guest PATCH price (should be denied)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Prefer",
+            "value": "return=representation"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/products?id=eq.16",
+          "host": [
+            "{{SUPABASE_URL}}"
+          ],
+          "path": [
+            "rest",
+            "v1",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "eq.16"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"price\": 120}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "6. Check product 16 is unchanged",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/products?select=id,name,price&id=eq.16",
+          "host": [
+            "{{SUPABASE_URL}}"
+          ],
+          "path": [
+            "rest",
+            "v1",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "select",
+              "value": "id,name,price"
+            },
+            {
+              "key": "id",
+              "value": "eq.16"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "7. Stationery availability check",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/products?select=id,name,price&category_id=eq.5&order=id.asc",
+          "host": [
+            "{{SUPABASE_URL}}"
+          ],
+          "path": [
+            "rest",
+            "v1",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "select",
+              "value": "id,name,price"
+            },
+            {
+              "key": "category_id",
+              "value": "eq.5"
+            },
+            {
+              "key": "order",
+              "value": "id.asc"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "SUPABASE_URL",
+      "value": ""
+    },
+    {
+      "key": "SUPABASE_PUBLISHABLE_KEY",
+      "value": ""
+    }
+  ]
+}
