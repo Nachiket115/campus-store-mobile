@@ -1,14 +1,52 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import CategoryCard from '@/components/CategoryCard';
 import { colors } from '@/constants/colors';
-import { categories } from '@/data/categories';
 import type { Category } from '@/types/category';
+import { supabase } from '../../../utils/supabase';
 
 export default function HomeScreen() {
+  const [categoryList, setCategoryList] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(supabase !== null);
+  const [error, setError] = useState(
+    supabase ? '' : 'Supabase is not configured. Add the URL and key to your .env file.',
+  );
+
+  useEffect(() => {
+    if (!supabase) return;
+
+    let active = true;
+
+    supabase
+      .from('category')
+      .select('id,name,image')
+      .order('id')
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setError(error.message);
+        } else {
+          setCategoryList((data ?? []).map((item) => ({ ...item, id: String(item.id) })));
+        }
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const [searchQuery, setSearchQuery] = useState('');
   const trimmedQuery = searchQuery.trim();
 
@@ -74,8 +112,29 @@ export default function HomeScreen() {
           </Text>
         </View>
 
+        {loading && (
+          <View style={styles.status}>
+            <ActivityIndicator color={colors.ink} />
+            <Text style={styles.statusText}>Loading categories...</Text>
+          </View>
+        )}
+
+        {!loading && !!error && (
+          <View style={[styles.status, styles.statusError]}>
+            <Text style={styles.statusTitle}>Could not load categories</Text>
+            <Text style={styles.statusText}>{error}</Text>
+          </View>
+        )}
+
+        {!loading && !error && categoryList.length === 0 && (
+          <View style={styles.status}>
+            <Text style={styles.statusTitle}>No categories yet</Text>
+            <Text style={styles.statusText}>The campus shop has not added any categories.</Text>
+          </View>
+        )}
+
         <View style={styles.grid}>
-          {categories.map((category) => (
+          {categoryList.map((category) => (
             <CategoryCard key={category.id} category={category} onPress={handleCategoryPress} />
           ))}
         </View>
@@ -202,6 +261,31 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: 8,
+  },
+  status: {
+    alignItems: 'center',
+    gap: 8,
+    padding: 20,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.pencil,
+  },
+  statusError: {
+    borderStyle: 'solid',
+    borderColor: colors.ink,
+    backgroundColor: colors.sheet,
+  },
+  statusTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: colors.ink,
+  },
+  statusText: {
+    fontSize: 15,
+    lineHeight: 22,
+    textAlign: 'center',
+    color: colors.pencil,
   },
   sectionTitle: {
     fontSize: 22,
