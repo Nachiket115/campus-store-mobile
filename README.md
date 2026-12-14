@@ -44,6 +44,9 @@ database/
   schema-tests.sql     controlled constraint and foreign key checks
   seed.sql             campus categories and products, safe to re-run
   queries.sql          catalogue query exercises and a targeted update
+  permissions.sql      read-only grants, SELECT policies and checks
+postman/
+  campusstore.postman_collection.json   Data API requests, variables left blank
 src/
   app/
     _layout.tsx        root Stack
@@ -175,6 +178,54 @@ The count uses `LEFT JOIN` so Lab Supplies still appears with 0. An inner `JOIN`
 
 <img src="docs/screenshots/a7-manual-insert.jpg" alt="Sticky Notes Pad inserted by hand in Table Editor" width="420"> <img src="docs/screenshots/a7-targeted-update.jpg" alt="UPDATE returning the one changed Neon Highlighters row" width="420">
 
+## API security
+
+The catalogue is publicly readable through the Supabase Data API, and nobody using the app can change it.
+
+### Keys
+
+| Value | Where it lives | Why |
+|---|---|---|
+| Project URL | client (`.env`) | Just the API address |
+| Publishable key (`sb_publishable_...`) | client (`.env`) | Identifies the project; requests run as the `anon` role, so grants and RLS decide what they can do |
+| Secret / service-role key | never in the app | Bypasses RLS and grants; anyone who unpacks the app bundle could rewrite the catalogue |
+| Database password | never in the app | Direct Postgres access as the owner |
+
+`.env` is gitignored, and `.env.example` lists the two variable names with empty values.
+
+### Three separate layers
+
+1. **Table exposure.** The Data API only serves schemas and tables it is allowed to see. The `public` schema is exposed, and automatic exposure of new tables is off.
+2. **Grants (which operations).** `anon` and `authenticated` have `SELECT` on `category` and `products`, and no `INSERT`, `UPDATE` or `DELETE`.
+3. **RLS policies (which rows).** RLS is on for both tables. "Anyone can read categories" uses `USING (true)`. "Anyone can read available products" uses `USING (is_available = true)`. There are no write policies.
+
+`database/permissions.sql` revokes everything from the client roles, grants back `SELECT` only, creates the two policies, and ends with checks against `pg_tables`, `pg_policies` and `has_table_privilege`.
+
+The Supabase dashboard's "Exposed tables" toggle grants *all* privileges to the client roles. With SELECT-only grants it shows "0 of 2 tables exposed", even though reads work. It is left that way on purpose.
+
+During testing, ticking that toggle silently restored full write grants. A guest `PATCH` then returned `200 []` and a `POST` failed with an RLS error rather than a permission error. RLS still blocked every write, but the grants were too wide, so `REVOKE` and `GRANT SELECT` were run again. That incident is why each layer is checked on its own.
+
+A query in the SQL Editor does not prove public access, because the editor runs as a privileged role. Client access was tested separately with the publishable key.
+
+### Postman checks
+
+`postman/campusstore.postman_collection.json` uses `{{SUPABASE_URL}}` and `{{SUPABASE_PUBLISHABLE_KEY}}` from a local Postman environment. The values are not in the file. Every request sends only the `apikey` header.
+
+| Request | Result |
+|---|---|
+| `GET /category?select=id,name,image&order=id.asc` | 200, 6 categories |
+| `GET /products?select=...` | 200, 15 products |
+| `GET /products?category_id=eq.6` | 200, the 3 Snacks |
+| `GET /products?price=lt.100&order=price.asc` | 200, 7 products from ₹14 to ₹85 |
+| `PATCH /products?id=eq.16` with `{"price":120}` | **401**, `42501 permission denied for table products` |
+| `GET /products?id=eq.16` afterwards | 200, price still 120.00 |
+| `POST` and `DELETE` on `/products` (curl) | **401**, same permission error |
+| `GET /products?category_id=eq.5` with Neon Highlighters set to `is_available = false` | 200, 3 products instead of 4; back to 4 after restoring it |
+
+The `PATCH` is a no-op on purpose: it sets the price the product already has, so even a mistake could not change data.
+
+<img src="docs/screenshots/a8-read-only-grants.jpg" alt="Privilege check showing SELECT only for anon and authenticated" width="420"> <img src="docs/screenshots/a8-postman-snacks.jpg" alt="Postman GET of Snacks products returning 200" width="420"> <img src="docs/screenshots/a8-guest-patch-denied.jpg" alt="Postman guest PATCH denied with 401 permission denied" width="420">
+
 ## TypeScript models
 
 ```ts
@@ -300,3 +351,12 @@ xcrun simctl openurl booted "exp://127.0.0.1:8081/--/category/999"
 - One product added by hand in Table Editor and the rest by batch SQL, with no duplicates thanks to `ON CONFLICT` and `WHERE NOT EXISTS`
 - `database/queries.sql` covers listing, filtering by category, `ILIKE` search, price filter and sort, `JOIN`, a `LEFT JOIN` count per category and a targeted `UPDATE ... RETURNING`
 - The app still runs on the local arrays from A5
+
+### Assignment 8: Read-only Data API
+
+- `public.category` and `public.products` are readable through the Data API with the publishable key, and nothing else is exposed
+- `anon` and `authenticated` have `SELECT` only; RLS stays on, with one SELECT policy per table and products limited to `is_available = true`
+- `database/permissions.sql` holds the grants and policies plus checks of RLS, policies and privileges
+- Postman collection covers all categories, all products, a category filter, a price filter with sort, a denied guest `PATCH` and a check that the row is unchanged
+- Hiding a product with `is_available = false` removes it from public reads until it is restored
+- No mobile SDK yet; the app still runs on the local arrays from A5
