@@ -32,12 +32,13 @@ Root Stack (src/app/_layout.tsx)
 ├── (tabs)                      tab bar, header hidden
 │   ├── Home      index.tsx     search + category grid
 │   └── Explore   explore.tsx
-└── category/[id]               opens above the tabs, back returns to Home
-    ├── loading                 spinner + "Loading products..."
-    ├── request failed          "Could not load this category" + reason
-    ├── unknown id              "Category not found"
-    ├── known id, no products   banner, title, "0 items" + "Nothing in stock yet"
-    └── known id, has products  banner, title, item count, 2-column product list
+├── category/[id]               opens above the tabs, back returns to Home
+│   ├── loading                 spinner + "Loading products..."
+│   ├── request failed          "Could not load this category" + reason
+│   ├── unknown id              "Category not found"
+│   ├── known id, no products   banner, title, "0 items" + "Nothing in stock yet"
+│   └── known id, has products  banner, title, item count, 2-column product list
+└── cart                        opened from the floating cart bar, back returns to the last screen
 ```
 
 Tapping a category card on Home calls:
@@ -71,11 +72,15 @@ src/
       explore.tsx      Explore screen
     category/
       [id].tsx         dynamic category screen
+    cart.tsx           cart screen (placeholder for now)
   components/
     CategoryCard.tsx   reusable category card
     ProductCard.tsx    reusable product card
+    FloatingCartBar.tsx   item count, total and View Cart
   context/
     CartContext.tsx    cart state, CartProvider and useCart
+  utils/
+    formatPrice.ts     rupee amount with two decimals
   constants/
     colors.ts          shared colour palette
   types/
@@ -382,6 +387,7 @@ All checked on the iOS simulator (iPhone 17).
 | Long product name (scientific calculator) | Name is cut to 2 lines |
 | Tap ADD on a product | ADD turns into minus, count and plus, starting at 1 |
 | Tap minus at a count of 1 | The product leaves the cart and ADD comes back |
+| Add any product | A bar with the item count, total and View Cart appears on Home and category screens |
 | Open Lab Supplies | Header shows "0 items" and the "Nothing in stock yet" message |
 | Open `/category/999` | "Category not found" screen, no crash |
 | Tap back on a category screen | Returns to Home with the tab bar visible |
@@ -536,3 +542,31 @@ xcrun simctl openurl booted "exp://127.0.0.1:8081/--/category/999"
 | Open another category and come back | The same counts are shown |
 
 <img src="docs/screenshots/a12-quantity-selector.jpg" alt="Product cards showing ADD and the quantity selector" width="240">
+
+### Assignment 13: Floating cart summary
+
+- `totalItems` adds up every count and `totalAmount` adds up price × count, both with `reduce` in `CartProvider`. Neither is stored in state, so they can never disagree with the cart rows
+- `FloatingCartBar` shows the item count, the total with two decimals and View Cart. It returns `null` when the cart is empty
+- The bar is used on Home and on category screens. It is a sibling of the list, not a row in it, so it stays in place while the list scrolls
+- `SafeAreaView` keeps the bar above the home indicator on category screens and above the tab bar on Home. The category list gets extra bottom padding while the bar is showing, so the last product can always be reached
+- View Cart calls `router.push('/cart')`. The cart screen is a placeholder until the next assignment
+
+Two units of one product are 2 items but 1 row in the cart:
+
+| Product | Price | Count | Line total |
+|---|---|---|---|
+| Cart Test Notebook | ₹50 | 2 | ₹100 |
+| Cart Test Pen | ₹30 | 1 | ₹30 |
+| **Total** | | **3 items** | **₹130.00** |
+
+| Check | Result on the iOS simulator (iPhone 17) |
+|---|---|
+| Two ₹50 notebooks and one ₹30 pen | 3 items, ₹130.00 |
+| Decrease the notebook once | 2 items, ₹80.00 |
+| Open the category again and add the notebook | 3 items, ₹130.00 |
+| Remove every unit | The bar disappears |
+| View Cart, then Back | My Cart opens, and the basket is unchanged |
+| Scroll to the end of Home and Stationery | The last card is fully visible above the bar |
+| Same layout on an iPhone SE (375 points wide) | The last card on Home and Snacks is fully visible above the bar |
+
+<img src="docs/screenshots/a13-category-cart-bar.jpg" alt="Stationery with the cart bar showing 3 items and 130 rupees" width="240"> <img src="docs/screenshots/a13-home-cart-bar.jpg" alt="Home with the cart bar above the tab bar" width="240">
