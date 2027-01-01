@@ -380,7 +380,8 @@ All checked on the iOS simulator (iPhone 17).
 | Tap each category card | The matching category screen opens with its name as the title |
 | Open Snacks | Only the 3 snacks from Supabase are listed, two per row, with "3 items" and an equal-width third card |
 | Long product name (scientific calculator) | Name is cut to 2 lines |
-| Tap ADD on a product | That product's "In cart" count goes up by 1 |
+| Tap ADD on a product | ADD turns into minus, count and plus, starting at 1 |
+| Tap minus at a count of 1 | The product leaves the cart and ADD comes back |
 | Open Lab Supplies | Header shows "0 items" and the "Nothing in stock yet" message |
 | Open `/category/999` | "Category not found" screen, no crash |
 | Tap back on a category screen | Returns to Home with the tab bar visible |
@@ -515,3 +516,23 @@ xcrun simctl openurl booted "exp://127.0.0.1:8081/--/category/999"
 | Open another category and come back | Counts are unchanged |
 
 <img src="docs/screenshots/a11-same-name-products.jpg" alt="Two notebooks with the same name showing separate cart counts" width="240">
+
+### Assignment 12: Quantity selector
+
+- `ProductCard` shows ADD when `getProductCount(id)` is 0, and minus, count and plus otherwise. The count comes straight from the cart, with no local state in the card. This replaces the temporary "In cart" line
+- `decrementQuantity(productId)` lowers the count with `map`, then `filter` drops any row that reached 0. An unknown id matches nothing, so the cart stays as it was
+- Both actions use functional updates, so several presses in a row each start from the latest cart
+- The controls have their own full-width row under the price, so they fit on narrow cards. Each step button is 44 points wide, in a 44-point-high row
+- Button labels include the pack size, for example "Add one more Cart Test Notebook, 200 pages", so two products with the same name can be told apart by a screen reader
+
+**Lost tap, fixed.** In the first version ADD and plus were two separate buttons. Tapping quickly after ADD gave a count of 5 instead of 6, because one tap landed while ADD was being swapped for plus. Now a single button stays mounted and changes its text from ADD to +, and the same test gives 6.
+
+| Check | Result on the iOS simulator (iPhone 17) |
+|---|---|
+| ADD, plus, minus, minus | 1, 2, 1, then ADD again and the row is gone |
+| ADD, then plus five times quickly | Count is 6 |
+| Five adds inside one press (temporary test button) | Count goes up by 5 |
+| Decrease an unknown id (temporary test button) | Every row is unchanged |
+| Open another category and come back | The same counts are shown |
+
+<img src="docs/screenshots/a12-quantity-selector.jpg" alt="Product cards showing ADD and the quantity selector" width="240">
