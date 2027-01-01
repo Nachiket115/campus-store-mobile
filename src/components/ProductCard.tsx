@@ -9,7 +9,9 @@ type ProductCardProps = {
 };
 
 export default function ProductCard({ product }: ProductCardProps) {
-  const { addToCart, getProductCount } = useCart();
+  const { addToCart, decrementQuantity, getProductCount } = useCart();
+  const count = getProductCount(product.id);
+  const label = `${product.name}, ${product.quantity}`;
 
   return (
     <View style={styles.card}>
@@ -19,17 +21,36 @@ export default function ProductCard({ product }: ProductCardProps) {
           {product.name}
         </Text>
         <Text style={styles.quantity}>{product.quantity}</Text>
-        <View style={styles.footer}>
-          <Text style={styles.price}>₹{product.price}</Text>
+        <Text style={styles.price}>₹{product.price}</Text>
+        <View style={styles.selector}>
+          {count > 0 && (
+            <>
+              <Pressable
+                style={({ pressed }) => [styles.button, styles.step, pressed && styles.pressed]}
+                onPress={() => decrementQuantity(product.id)}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove one ${label}`}>
+                <Text style={styles.stepText}>−</Text>
+              </Pressable>
+              <Text style={styles.count} accessibilityLabel={`${count} in cart`}>
+                {count}
+              </Text>
+            </>
+          )}
           <Pressable
-            style={({ pressed }) => [styles.addButton, pressed && styles.addButtonPressed]}
+            style={({ pressed }) => [
+              styles.button,
+              count > 0 ? styles.step : styles.add,
+              pressed && styles.pressed,
+            ]}
             onPress={() => addToCart(product)}
             accessibilityRole="button"
-            accessibilityLabel={`Add ${product.name} to cart`}>
-            <Text style={styles.addText}>ADD</Text>
+            accessibilityLabel={count > 0 ? `Add one more ${label}` : `Add ${label} to cart`}>
+            <Text style={count > 0 ? styles.stepText : styles.addText}>
+              {count > 0 ? '+' : 'ADD'}
+            </Text>
           </Pressable>
         </View>
-        <Text style={styles.cartCount}>In cart: {getProductCount(product.id)}</Text>
       </View>
     </View>
   );
@@ -64,35 +85,51 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.pencil,
   },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 6,
-  },
   price: {
+    marginTop: 4,
     fontSize: 17,
     fontWeight: '800',
     color: colors.ink,
   },
-  addButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
+  selector: {
+    height: 44,
+    marginTop: 4,
+    flexDirection: 'row',
     borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.ink,
+    overflow: 'hidden',
+  },
+  button: {
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: colors.highlighter,
   },
-  addButtonPressed: {
-    opacity: 0.7,
+  add: {
+    flex: 1,
   },
-  cartCount: {
-    fontSize: 13,
-    color: colors.pencil,
+  step: {
+    width: 44,
   },
   addText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
     color: colors.ink,
+  },
+  stepText: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: colors.ink,
+  },
+  count: {
+    flex: 1,
+    alignSelf: 'center',
+    textAlign: 'center',
+    fontSize: 16,
+    fontWeight: '800',
+    color: colors.ink,
+  },
+  pressed: {
+    opacity: 0.7,
   },
 });
