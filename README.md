@@ -344,6 +344,34 @@ All checked on the iOS simulator (iPhone 17) with the publishable key. Every dat
 - **Images come from other hosts.** Product and category images are URLs on Unsplash and placehold.co. If a host is slow or down, the grey image box stays empty, but names, prices and counts still show. Placeholder images are temporary until real product photos exist.
 - **Non-numeric ids.** `/category/abc` is not a valid `bigint`, so Postgres rejects the filter and the screen shows the error state, not "Category not found". Every id the app itself creates is numeric.
 - **Hidden products.** Products with `is_available = false` are filtered out by RLS, so they never reach the app.
+- **The cart is in memory.** It resets when the app restarts. See [Cart](#cart).
+- **Cart prices are fixed when a product is added.** If the price changes in the database afterwards, the product card shows the new price and the cart keeps the old one until the product is removed and added again.
+- **iOS only so far.** Everything was checked on iOS simulators. Android and physical phones have not been tested.
+
+## Cart
+
+`CartProvider` in `src/context/CartContext.tsx` wraps the root `Stack`, so Home, category screens, the floating bar and the cart screen all read one cart.
+
+**State.** One array, `cartItems: CartItem[]`, with one row per product id. Every count is at least 1.
+
+| Action | What it does |
+|---|---|
+| `addToCart(product)` | Adds a row with a count of 1, or raises the count if the id is already there |
+| `decrementQuantity(productId)` | Lowers the count by 1 and drops the row when it reaches 0. An unknown id changes nothing |
+| `removeFromCart(productId)` | Drops the whole row, whatever its count. An unknown id changes nothing |
+| `clearCart()` | Empties the cart. The cart screen asks for confirmation first |
+
+**Derived values.** These are worked out from `cartItems` on every render and never stored, so they cannot disagree with it.
+
+| Value | How |
+|---|---|
+| `getProductCount(productId)` | The row's count, or 0 |
+| `totalItems` | Sum of every count |
+| `totalAmount` | Sum of price × count |
+
+**Pack size and count are different things.** `product.quantity` is text from the database that describes one pack, such as "Pack of 2". `count` is how many packs the shopper picked. Three of a "Pack of 2" eraser is `count: 3`, charged as 3 × the pack price.
+
+**Why the cart resets.** The cart lives in `useState`, which only exists while the app is running. Nothing is written to the phone or to Supabase, so a cold restart begins with an empty cart. The app only reads from the database, and cart actions never change catalogue records.
 
 ## TypeScript models
 
@@ -360,7 +388,7 @@ type Product = {
   image: string;
   category_id: string; // matches a Category id
   quantity: string;    // pack size, e.g. "Pack of 5" or "750 ml"
-  price: number;       // numeric(10,2) in Postgres, shown as ₹ in the UI
+  price: number;       // numeric(10,2) in Postgres, shown as ₹ with two decimals in the UI
 };
 
 type CartItem = {
@@ -610,3 +638,42 @@ Extra regression checks on an iPhone SE (375 points wide):
 | Long product name and a ₹7794.00 line total | Name is cut to 2 lines and nothing overlaps |
 
 <img src="docs/screenshots/a14-cart.jpg" alt="My Cart with two products and a total of 235 rupees" width="240"> <img src="docs/screenshots/a14-empty-cart.jpg" alt="Empty cart with a Start Shopping button" width="240">
+
+### Assignment 15: Hardened shopping flow
+
+- Two navigation calls changed from `router.push` to `router.navigate` to fix the double-tap bug below
+- Product cards use `formatPrice`, so a price reads ₹50.00 on the card, the bar and the cart
+- The count in `QuantitySelector` now names its product for screen readers, for example "Cart Test Pen, 1 unit, 1 in cart"
+- State, actions and derived totals are documented under [Cart](#cart)
+
+**Bug: a double tap opened a screen twice.** Tapping View Cart twice quickly opened My Cart on top of My Cart, so Back led to a second cart. `push` always adds a screen, and the second tap landed before the first screen covered the button. `navigate` reuses the screen when that route is already on top. Real double taps failed only some of the time, so the fix was checked with a temporary test that repeated each press after 80 ms:
+
+| Press repeated after 80 ms | `push` | `navigate` |
+|---|---|---|
+| View Cart | 2 cart screens | 1 |
+| Category card | 2 category screens | 1 |
+
+**Regression matrix** (iOS simulator, iPhone 17 unless noted)
+
+| Area | Case | Result |
+|---|---|---|
+| Full flow | Add a pen and a notebook from Stationery | Bar shows 2 items, ₹80.00 on Stationery and Home |
+| Full flow | Add a folder from Study Gear | Bar and cart show 3 items, ₹160.00 |
+| Full flow | Raise the notebook to 2 in the cart | 4 items, ₹210.00 |
+| Full flow | Remove the pen, go back to Study Gear and Home | Card, cart and both bars agree on 3 items, ₹180.00 |
+| Cart | Empty cart | No bar on any screen |
+| Cart | Clear, Start Shopping, add again | Starts again at 1 item |
+| Cart | 7 products | List scrolls, and the last row is clear of the footer |
+| Cart | Six quick taps from ADD (iPhone SE) | Count is 6 |
+| Navigation | Press repeated after 80 ms | One screen opens |
+| Catalogue | Odd lists (7, 5 and 3 items) | Last card keeps its width |
+| Catalogue | Even list (2 items) | Both cards line up |
+| Catalogue | Empty category | "Nothing in stock yet" |
+| Catalogue | Unknown category id | "Category not found" |
+| Network | Server cannot be reached | "Could not load this category" with the reason, and no mock products |
+| Restart | Close and reopen the app with 1 item in the cart | Cart is empty |
+| Database | Search the code for insert, update, upsert and delete calls | None |
+| Accessibility | Labels on every button and count | Each names its action and product |
+| Types | `npx tsc --noEmit` | No errors |
+
+<img src="docs/screenshots/a15-cart-two-categories.jpg" alt="My Cart with products from two categories, 4 items and 210 rupees" width="240">
