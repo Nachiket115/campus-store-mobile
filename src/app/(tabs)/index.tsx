@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import CategoryCard from '@/components/CategoryCard';
+import FloatingCartBar from '@/components/FloatingCartBar';
 import { colors } from '@/constants/colors';
 import type { Category } from '@/types/category';
 import { supabase } from '../../../utils/supabase';
@@ -139,6 +140,7 @@ export default function HomeScreen() {
           ))}
         </View>
       </ScrollView>
+      <FloatingCartBar />
     </SafeAreaView>
   );
 }

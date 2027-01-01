@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, FlatList, Image, StyleSheet, Text, View } from 'react-native';
 
+import FloatingCartBar from '@/components/FloatingCartBar';
 import ProductCard from '@/components/ProductCard';
 import { colors } from '@/constants/colors';
+import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
 import type { Product } from '@/types/product';
 import { supabase } from '../../../utils/supabase';
@@ -12,6 +14,7 @@ type GridItem = { key: string; product: Product | null };
 
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { totalItems } = useCart();
   const [category, setCategory] = useState<Category | undefined>();
   const [categoryProducts, setCategoryProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -123,7 +126,7 @@ export default function CategoryScreen() {
         numColumns={2}
         columnWrapperStyle={styles.row}
         style={styles.screen}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, totalItems > 0 && styles.contentWithBar]}
         ListHeaderComponent={
           <View style={styles.header}>
             <Image
@@ -148,6 +151,7 @@ export default function CategoryScreen() {
           </View>
         }
       />
+      <FloatingCartBar />
     </>
   );
 }
@@ -161,6 +165,9 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 40,
     gap: 14,
+  },
+  contentWithBar: {
+    paddingBottom: 120,
   },
   header: {
     gap: 16,
