@@ -39,6 +39,8 @@ Root Stack (src/app/_layout.tsx)
 │   ├── known id, no products   banner, title, "0 items" + "Nothing in stock yet"
 │   └── known id, has products  banner, title, item count, 2-column product list
 └── cart                        opened from the floating cart bar, back returns to the last screen
+    ├── empty                   "Your cart is empty" + Start Shopping, which returns to Home
+    └── has items               cart rows, Clear Cart, total footer
 ```
 
 Tapping a category card on Home calls:
@@ -72,10 +74,12 @@ src/
       explore.tsx      Explore screen
     category/
       [id].tsx         dynamic category screen
-    cart.tsx           cart screen (placeholder for now)
+    cart.tsx           cart rows, total footer and empty view
   components/
     CategoryCard.tsx   reusable category card
     ProductCard.tsx    reusable product card
+    QuantitySelector.tsx  ADD, or minus, count and plus
+    CartItemRow.tsx    one product in the cart
     FloatingCartBar.tsx   item count, total and View Cart
   context/
     CartContext.tsx    cart state, CartProvider and useCart
@@ -388,6 +392,8 @@ All checked on the iOS simulator (iPhone 17).
 | Tap ADD on a product | ADD turns into minus, count and plus, starting at 1 |
 | Tap minus at a count of 1 | The product leaves the cart and ADD comes back |
 | Add any product | A bar with the item count, total and View Cart appears on Home and category screens |
+| Open the cart and change a count | The row, line total and footer total update together |
+| Clear Cart | Asks first. Cancel changes nothing, confirming shows the empty view |
 | Open Lab Supplies | Header shows "0 items" and the "Nothing in stock yet" message |
 | Open `/category/999` | "Category not found" screen, no crash |
 | Tap back on a category screen | Returns to Home with the tab bar visible |
@@ -570,3 +576,37 @@ Two units of one product are 2 items but 1 row in the cart:
 | Same layout on an iPhone SE (375 points wide) | The last card on Home and Snacks is fully visible above the bar |
 
 <img src="docs/screenshots/a13-category-cart-bar.jpg" alt="Stationery with the cart bar showing 3 items and 130 rupees" width="240"> <img src="docs/screenshots/a13-home-cart-bar.jpg" alt="Home with the cart bar above the tab bar" width="240">
+
+### Assignment 14: Interactive cart screen
+
+- `/cart` is a `FlatList` of cart rows keyed by product id. Each row shows the image, name, pack size, unit price, count and line total (price × count)
+- `removeFromCart(productId)` drops a whole row with `filter`, and `clearCart()` sets the cart to an empty array. Both live in `CartProvider`; `CartItemRow` only receives the item and an `onRemove` callback
+- The ADD, minus and plus controls moved out of `ProductCard` into `QuantitySelector`, so product cards and cart rows use the same buttons and the same context actions
+- Clear Cart asks for confirmation with `Alert.alert` and says how many items will go
+- The footer uses the same `totalItems` and `totalAmount` as the floating bar
+- When `cartItems` is empty the whole list and footer are replaced by the empty view, so no old total is left behind. Start Shopping calls `router.dismissTo('/')`, which goes back to the existing Home screen instead of opening another one
+
+| Product | Price | Count | Line total |
+|---|---|---|---|
+| Cart Test Folder | ₹80 | 2 | ₹160.00 |
+| Cart Test Eraser | ₹25 | 3 | ₹75.00 |
+| **Total** | | **5 items, 2 rows** | **₹235.00** |
+
+| Check | Result on the iOS simulator (iPhone 17) |
+|---|---|
+| ₹80 × 2 and ₹25 × 3 | 5 items, 2 rows, ₹235.00 |
+| Go back to Study Gear | Cards show 2 and 3, and the bar shows 5 items, ₹235.00 |
+| Remove the ₹80 row | The eraser row stays, ₹75.00 |
+| Clear Cart, then Cancel | Nothing changes |
+| Clear Cart, then confirm | Empty view with no total, and the bar is hidden on Home |
+| Open Study Gear again | Both products show ADD |
+
+Extra regression checks on an iPhone SE (375 points wide):
+
+| Check | Result |
+|---|---|
+| Take the last product out with minus instead of Remove | The empty view appears |
+| Six quick taps starting on ADD, after moving the buttons to `QuantitySelector` | Count is 6 |
+| Long product name and a ₹7794.00 line total | Name is cut to 2 lines and nothing overlaps |
+
+<img src="docs/screenshots/a14-cart.jpg" alt="My Cart with two products and a total of 235 rupees" width="240"> <img src="docs/screenshots/a14-empty-cart.jpg" alt="Empty cart with a Start Shopping button" width="240">
