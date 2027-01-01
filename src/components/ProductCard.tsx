@@ -3,6 +3,7 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import QuantitySelector from '@/components/QuantitySelector';
 import { colors } from '@/constants/colors';
 import type { Product } from '@/types/product';
+import { formatPrice } from '@/utils/formatPrice';
 
 type ProductCardProps = {
   product: Product;
@@ -17,7 +18,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           {product.name}
         </Text>
         <Text style={styles.quantity}>{product.quantity}</Text>
-        <Text style={styles.price}>₹{product.price}</Text>
+        <Text style={styles.price}>{formatPrice(product.price)}</Text>
         <QuantitySelector product={product} />
       </View>
     </View>

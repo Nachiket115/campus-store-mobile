@@ -24,7 +24,7 @@ export default function QuantitySelector({ product }: QuantitySelectorProps) {
             accessibilityLabel={`Remove one ${label}`}>
             <Text style={styles.stepText}>−</Text>
           </Pressable>
-          <Text style={styles.count} accessibilityLabel={`${count} in cart`}>
+          <Text style={styles.count} accessibilityLabel={`${label}, ${count} in cart`}>
             {count}
           </Text>
         </>
