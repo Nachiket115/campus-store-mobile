@@ -2,7 +2,7 @@
 
 A mobile app for browsing campus essentials: stationery, snacks, study gear, bottles, room essentials and lab supplies. Built with Expo, React Native, TypeScript and Expo Router.
 
-CampusStore is a browsing app only. There is no cart, checkout or login. Every category and product is loaded live from a Supabase database through its read-only Data API.
+Products can be added to a cart that is shared by every screen and kept in memory. There is no checkout or login. Every category and product is loaded live from a Supabase database through its read-only Data API.
 
 <img src="docs/screenshots/a9-home-live.jpg" alt="Home screen with categories from Supabase" width="240"> <img src="docs/screenshots/a10-live-update.jpg" alt="Snacks products loaded from Supabase" width="240"> <img src="docs/screenshots/a10-empty-category.jpg" alt="Lab Supplies with no items in stock" width="240">
 
@@ -55,6 +55,7 @@ database/
   schema.sql           category and products tables, constraints, RLS
   schema-tests.sql     controlled constraint and foreign key checks
   seed.sql             campus categories and products, safe to re-run
+  cart-test-data.sql   extra products for the cart checks, safe to re-run
   queries.sql          catalogue query exercises and a targeted update
   permissions.sql      read-only grants, SELECT policies and checks
 postman/
@@ -63,7 +64,7 @@ utils/
   supabase.ts          Supabase client, or null when .env is missing
 src/
   app/
-    _layout.tsx        root Stack
+    _layout.tsx        root Stack inside CartProvider
     (tabs)/
       _layout.tsx      Home and Explore tabs
       index.tsx        Home screen
@@ -73,6 +74,8 @@ src/
   components/
     CategoryCard.tsx   reusable category card
     ProductCard.tsx    reusable product card
+  context/
+    CartContext.tsx    cart state, CartProvider and useCart
   constants/
     colors.ts          shared colour palette
   types/
@@ -300,7 +303,7 @@ const [categoryResult, productResult] = await Promise.all([
 
 **Odd counts.** A `FlatList` with `numColumns={2}` leaves the last card alone on its row. The screen adds one layout-only cell to the list it renders (`{ key: 'empty-column', product: null }`), drawn as an empty view the same width as a card. It is never added to the products themselves, so the header count stays correct and the database is never touched.
 
-**ADD** still only shows a "Cart coming soon" alert naming the product. Nothing is written anywhere.
+**ADD** showed a "Cart coming soon" alert at this stage. It adds to the shared cart from Assignment 11.
 
 ### Live checks
 
@@ -350,13 +353,18 @@ type Product = {
   quantity: string;    // pack size, e.g. "Pack of 5" or "750 ml"
   price: number;       // numeric(10,2) in Postgres, shown as ₹ in the UI
 };
+
+type CartItem = {
+  product: Product;
+  count: number;       // how many the shopper picked, not the pack size
+};
 ```
 
 Component props:
 
 ```ts
 type CategoryCardProps = { category: Category; onPress: (category: Category) => void };
-type ProductCardProps = { product: Product; onAdd: (product: Product) => void };
+type ProductCardProps = { product: Product };
 ```
 
 ## Test scenarios
@@ -372,7 +380,7 @@ All checked on the iOS simulator (iPhone 17).
 | Tap each category card | The matching category screen opens with its name as the title |
 | Open Snacks | Only the 3 snacks from Supabase are listed, two per row, with "3 items" and an equal-width third card |
 | Long product name (scientific calculator) | Name is cut to 2 lines |
-| Tap ADD on a product | Alert says that product can be added once the cart is ready |
+| Tap ADD on a product | That product's "In cart" count goes up by 1 |
 | Open Lab Supplies | Header shows "0 items" and the "Nothing in stock yet" message |
 | Open `/category/999` | "Category not found" screen, no crash |
 | Tap back on a category screen | Returns to Home with the tab bar visible |
@@ -488,3 +496,22 @@ xcrun simctl openurl booted "exp://127.0.0.1:8081/--/category/999"
 - Odd-count grids get a layout-only empty cell, never a fake product, and the header count uses the real products
 - `src/data` removed; every category and product now comes from Supabase
 - Checked on the iOS simulator: every category, a live price update, a new product, the empty category, an unknown id, a permission error, switching, Back and ADD
+
+### Assignment 11: Shared cart foundation
+
+- `CartItem` in `src/types/cart.ts` holds a `product` and a `count`. `product.quantity` is the pack size ("200 pages"); `count` is how many packs were picked
+- `CartProvider` wraps the root `Stack` once, so the cart belongs to the app and survives moving between screens
+- `useCart` gives screens the cart and its actions, and throws a clear error if it is used outside the provider
+- `addToCart` uses a functional `setCartItems` update: `find` checks for the product id, then `map` copies the matching row with a higher count, or a new row is appended. The old array and rows are never changed
+- `getProductCount` returns the count for a product id, or 0
+- `ProductCard` reads the cart directly, so the `onAdd` prop and the alert are gone. A temporary "In cart" line shows the count
+- `database/cart-test-data.sql` adds five products at fixed prices, including two notebooks with the same name
+
+| Check | Result on the iOS simulator (iPhone 17) |
+|---|---|
+| Empty start | Every product shows "In cart: 0", no context error |
+| Add the same ₹50 notebook twice | Its count is 2 |
+| Add another notebook with the same name and a different id | Counted separately: 2 and 1 |
+| Open another category and come back | Counts are unchanged |
+
+<img src="docs/screenshots/a11-same-name-products.jpg" alt="Two notebooks with the same name showing separate cart counts" width="240">
