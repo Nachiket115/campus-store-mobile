@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Alert, FlatList, Image, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, StyleSheet, Text, View } from 'react-native';
 
 import ProductCard from '@/components/ProductCard';
 import { colors } from '@/constants/colors';
@@ -72,10 +72,6 @@ export default function CategoryScreen() {
     gridItems.push({ key: 'empty-column', product: null });
   }
 
-  const handleAdd = (product: Product) => {
-    Alert.alert('Cart coming soon', `${product.name} can be added once the cart is ready.`);
-  };
-
   if (loading) {
     return (
       <View style={styles.notFound}>
@@ -118,7 +114,7 @@ export default function CategoryScreen() {
         data={gridItems}
         renderItem={({ item }) =>
           item.product ? (
-            <ProductCard product={item.product} onAdd={handleAdd} />
+            <ProductCard product={item.product} />
           ) : (
             <View style={styles.emptyCell} />
           )

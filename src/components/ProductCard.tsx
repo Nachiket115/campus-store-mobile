@@ -1,14 +1,16 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/constants/colors';
+import { useCart } from '@/context/CartContext';
 import type { Product } from '@/types/product';
 
 type ProductCardProps = {
   product: Product;
-  onAdd: (product: Product) => void;
 };
 
-export default function ProductCard({ product, onAdd }: ProductCardProps) {
+export default function ProductCard({ product }: ProductCardProps) {
+  const { addToCart, getProductCount } = useCart();
+
   return (
     <View style={styles.card}>
       <Image source={{ uri: product.image }} style={styles.image} accessibilityIgnoresInvertColors />
@@ -21,12 +23,13 @@ export default function ProductCard({ product, onAdd }: ProductCardProps) {
           <Text style={styles.price}>₹{product.price}</Text>
           <Pressable
             style={({ pressed }) => [styles.addButton, pressed && styles.addButtonPressed]}
-            onPress={() => onAdd(product)}
+            onPress={() => addToCart(product)}
             accessibilityRole="button"
-            accessibilityLabel={`Add ${product.name}`}>
+            accessibilityLabel={`Add ${product.name} to cart`}>
             <Text style={styles.addText}>ADD</Text>
           </Pressable>
         </View>
+        <Text style={styles.cartCount}>In cart: {getProductCount(product.id)}</Text>
       </View>
     </View>
   );
@@ -82,6 +85,10 @@ const styles = StyleSheet.create({
   },
   addButtonPressed: {
     opacity: 0.7,
+  },
+  cartCount: {
+    fontSize: 13,
+    color: colors.pencil,
   },
   addText: {
     fontSize: 13,
