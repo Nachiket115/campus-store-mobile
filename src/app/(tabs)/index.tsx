@@ -54,7 +54,7 @@ export default function HomeScreen() {
   const router = useRouter();
 
   const handleCategoryPress = (category: Category) => {
-    router.push({ pathname: '/category/[id]', params: { id: category.id } });
+    router.navigate({ pathname: '/category/[id]', params: { id: category.id } });
   };
 
   return (

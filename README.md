@@ -46,7 +46,7 @@ Root Stack (src/app/_layout.tsx)
 Tapping a category card on Home calls:
 
 ```ts
-router.push({ pathname: '/category/[id]', params: { id: category.id } });
+router.navigate({ pathname: '/category/[id]', params: { id: category.id } });
 ```
 
 The category screen reads the id with `useLocalSearchParams` and asks Supabase for that category and its products.
@@ -274,7 +274,7 @@ There is no local catalogue any more: `src/data` was removed, and nothing falls 
 supabase.from('category').select('id,name,image').order('id')
 ```
 
-The query runs once in a `useEffect` each time Home mounts. Database ids are numbers, but routes use strings, so each id goes through `String(id)` before it reaches a card or `router.push`. An `active` flag in the effect's cleanup stops a late response from updating a screen that has already closed.
+The query runs once in a `useEffect` each time Home mounts. Database ids are numbers, but routes use strings, so each id goes through `String(id)` before it reaches a card or `router.navigate`. An `active` flag in the effect's cleanup stops a late response from updating a screen that has already closed.
 
 | State | When | What Home shows |
 |---|---|---|

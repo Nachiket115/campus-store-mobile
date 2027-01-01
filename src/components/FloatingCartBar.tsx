@@ -19,7 +19,7 @@ export default function FloatingCartBar() {
     <SafeAreaView style={styles.wrapper} edges={['bottom']} pointerEvents="box-none">
       <Pressable
         style={({ pressed }) => [styles.bar, pressed && styles.pressed]}
-        onPress={() => router.push('/cart')}
+        onPress={() => router.navigate('/cart')}
         accessibilityRole="button"
         accessibilityLabel={`View cart, ${itemText}, ${amountText}`}>
         <View>
