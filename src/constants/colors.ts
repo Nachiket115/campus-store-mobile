@@ -6,4 +6,5 @@ export const colors = {
   pencil: '#5A6478',
   highlighter: '#FFE04A',
   inkSoft: '#B9C3DA',
+  redPen: '#B3261E',
 };
