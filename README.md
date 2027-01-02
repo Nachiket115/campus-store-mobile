@@ -2,7 +2,7 @@
 
 A mobile app for browsing campus essentials: stationery, snacks, study gear, bottles, room essentials and lab supplies. Built with Expo, React Native, TypeScript and Expo Router.
 
-Products can be added to a cart that is shared by every screen and kept in memory. There is no checkout or login. Every category and product is loaded live from a Supabase database through its read-only Data API.
+Products can be added to a cart that is shared by every screen and kept in memory. There is no checkout. An account form checks what is typed, but it is not connected to a server yet. Every category and product is loaded live from a Supabase database through its read-only Data API.
 
 <img src="docs/screenshots/a9-home-live.jpg" alt="Home screen with categories from Supabase" width="240"> <img src="docs/screenshots/a10-live-update.jpg" alt="Snacks products loaded from Supabase" width="240"> <img src="docs/screenshots/a10-empty-category.jpg" alt="Lab Supplies with no items in stock" width="240">
 
@@ -38,9 +38,12 @@ Root Stack (src/app/_layout.tsx)
 │   ├── unknown id              "Category not found"
 │   ├── known id, no products   banner, title, "0 items" + "Nothing in stock yet"
 │   └── known id, has products  banner, title, item count, 2-column product list
-└── cart                        opened from the floating cart bar, back returns to the last screen
-    ├── empty                   "Your cart is empty" + Start Shopping, which returns to Home
-    └── has items               cart rows, Clear Cart, total footer
+├── cart                        opened from the floating cart bar, back returns to the last screen
+│   ├── empty                   "Your cart is empty" + Start Shopping, which returns to Home
+│   └── has items               cart rows, Clear Cart, total footer
+└── signup                      opened from the account button on Home
+    ├── Sign Up                 full name, email, password, confirm password
+    └── Sign In                 email, password
 ```
 
 Tapping a category card on Home calls:
@@ -75,6 +78,7 @@ src/
     category/
       [id].tsx         dynamic category screen
     cart.tsx           cart rows, total footer and empty view
+    signup.tsx         account form with Sign Up and Sign In modes
   components/
     CategoryCard.tsx   reusable category card
     ProductCard.tsx    reusable product card
@@ -85,6 +89,7 @@ src/
     CartContext.tsx    cart state, CartProvider and useCart
   utils/
     formatPrice.ts     rupee amount with two decimals
+    validateAuthForm.ts   account form rules for both modes
   constants/
     colors.ts          shared colour palette
   types/
@@ -677,3 +682,41 @@ Extra regression checks on an iPhone SE (375 points wide):
 | Types | `npx tsc --noEmit` | No errors |
 
 <img src="docs/screenshots/a15-cart-two-categories.jpg" alt="My Cart with products from two categories, 4 items and 210 rupees" width="240">
+
+### Assignment 16: Account form
+
+- `/signup` is one screen with two modes. The account button in the Home header opens it, in the place of the old "CS" badge
+- Every field is a controlled `TextInput`. Password fields use `secureTextEntry`, and the email field uses the email keyboard with auto-capitalization and auto-correct off
+- The rules live in `validateAuthForm(mode, fields)`, which returns one message per invalid field. An empty result means the form is valid
+- Changing mode clears both passwords, every error and the message. The name and email are kept
+- `KeyboardAvoidingView` and a `ScrollView` keep the button reachable while the keyboard is open. The header height is passed as the offset
+- Error text sits under its field, is set as the field's accessibility hint, and is announced to screen readers on submit
+- A valid form only shows a local message. Nothing is sent and nobody is signed in
+
+| Field | Sign Up | Sign In |
+|---|---|---|
+| Full name | Required, trimmed | Not shown |
+| Email | Required, trimmed, needs `name@domain.tld` | Same |
+| Password | Required, at least 8 characters, never trimmed | Required, never trimmed |
+| Confirm password | Required, must match exactly | Not shown |
+
+Sign In has no length rule, because the server decides whether an existing password is right.
+
+**Bug: a filled form was reported as empty.** Typing quickly and pressing Return straight away showed "Enter your email." under a filled email field. The submit handler was still using the field values from the last render. The latest values are now also kept in a ref, which the handler reads, and the same steps pass.
+
+| Check | Result on the iOS simulator |
+|---|---|
+| Submit a blank Sign Up form | Four errors, one under each field |
+| `asha@campus`, 7-character password, different confirmation (iPhone SE) | Email, length and match errors |
+| Change to Sign In, then back (iPhone SE) | Passwords and errors are cleared, the email stays |
+| Sign In with a 7-character password (iPhone SE) | Accepted, with no confirmation asked for |
+| Email with a space at the end | Accepted, the space is ignored |
+| Valid Sign Up (iPhone 17) | "The form is valid. Accounts are not connected yet, so you are not signed in." |
+| Keyboard open with three errors showing (iPhone SE) | Create Account is fully visible above the keyboard |
+| Header Back, and Back to shop | Both return to Home |
+| 21 validation cases run with a script | All pass |
+| `npx tsc --noEmit` | No errors |
+
+iOS may offer a strong password on Sign Up. Close that panel to type your own.
+
+<img src="docs/screenshots/a16-signup-errors.jpg" alt="Blank sign up form with an error under each field" width="240"> <img src="docs/screenshots/a16-signup-valid.jpg" alt="Valid sign up form with a message that nobody is signed in" width="240"> <img src="docs/screenshots/a16-keyboard-small-screen.jpg" alt="Create Account button above the keyboard on a small iPhone" width="240">
